@@ -38,6 +38,7 @@ inductive Circuit (α : Type u) : Type u → Type u where
   | mul (lc : List <| Circuit α α) : Circuit α α
   /-- Construct a `neg` node, the negation/not gate -/
   | neg (c : Circuit α α) : Circuit α α
+deriving Query
 
 mutual
 

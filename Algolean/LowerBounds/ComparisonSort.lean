@@ -126,19 +126,20 @@ def traceSort : Prog (SortOps α) β → (α → α → Bool) → List Bool
     traceSort (pure x : Prog (SortOps α) β) le = [] := rfl
 
 @[simp] lemma traceSort_liftBind (x y : α) (cont : Bool → Prog (SortOps α) β) (le : α → α → Bool) :
-    traceSort (Cslib.FreeM.lift (SortOps.cmpLE x y) >>= cont) le =
+    traceSort ((Prog.lift (SortOps.cmpLE x y)).bind cont) le =
       (le x y) :: traceSort (cont (le x y)) le := by
   rfl
 
 lemma traceSort_length_eq_time (P : Prog (SortOps α) β) (le : α → α → Bool) :
     (traceSort P le).length = P.time (sortModelNat le) := by
-  induction P with
+  induction P using Prog.inductionOn with
   | pure a =>
-      simp [traceSort]
+      simp
   | liftBind op cont ih =>
       cases op with
       | cmpLE x y =>
-          simpa [traceSort, Nat.add_comm] using ih (le x y)
+          rw [traceSort_liftBind]
+          simpa [Nat.add_comm] using ih (le x y)
 
 /--
 If two runs of a program have the same comparison transcript, then they have the same output.
@@ -147,7 +148,7 @@ lemma eval_eq_of_traceSort_eq
     (P : Prog (SortOps α) β) {le₁ le₂ : α → α → Bool}
     (h : traceSort P le₁ = traceSort P le₂) :
     P.eval (sortModelNat le₁) = P.eval (sortModelNat le₂) := by
-  induction P generalizing le₁ le₂ with
+  induction P using Prog.inductionOn generalizing le₁ le₂ with
   | pure a =>
       simp
   | liftBind op cont ih =>
@@ -156,7 +157,8 @@ lemma eval_eq_of_traceSort_eq
           have hcons :
               (le₁ x y) :: traceSort (cont (le₁ x y)) le₁ =
               (le₂ x y) :: traceSort (cont (le₂ x y)) le₂ := by
-            simpa [traceSort] using h
+            rw [traceSort_liftBind, traceSort_liftBind] at h
+            simpa using h
           injection hcons with hhead htail
           have htail' :
               traceSort (cont (le₁ x y)) le₁ =
@@ -171,16 +173,16 @@ lemma traceSort_prefix_eq
     (P : Prog (SortOps α) β) {le₁ le₂ : α → α → Bool}
     (h : traceSort P le₁ <+: traceSort P le₂) :
     traceSort P le₁ = traceSort P le₂ := by
-  induction P generalizing le₁ le₂ with
+  induction P using Prog.inductionOn generalizing le₁ le₂ with
   | pure a =>
-      simp [traceSort]
+      simp
   | liftBind op cont ih =>
       cases op with
       | cmpLE x y =>
           have hcons :
               (le₁ x y) :: traceSort (cont (le₁ x y)) le₁ <+:
               (le₂ x y) :: traceSort (cont (le₂ x y)) le₂ := by
-            simpa [traceSort] using h
+            simpa using h
           rcases List.cons_prefix_cons.mp hcons with ⟨hhead, htail⟩
           have htail' :
               traceSort (cont (le₁ x y)) le₁ <+:
@@ -191,7 +193,7 @@ lemma traceSort_prefix_eq
               traceSort (cont (le₂ x y)) le₁ =
               traceSort (cont (le₂ x y)) le₂ := by
             simpa [hhead] using hEqTail
-          simp [traceSort, hhead, hEqTail']
+          simp [hhead, hEqTail']
 
 /-- Pad a transcript with `false` bits up to a fixed length `t`. -/
 def padTrace (t : ℕ) (tr : List Bool) : Fin t → Bool :=
@@ -451,7 +453,7 @@ lemma modelLawsFamily_sortModelNat
 lemma eval_eq_eval_sortModelNat_modelLE
     (P : Prog (SortOps α) β) (M : Model (SortOps α) ℕ) :
     P.eval M = P.eval (sortModelNat (modelLE M)) := by
-  induction P with
+  induction P using Prog.inductionOn with
   | pure a =>
       simp
   | liftBind op cont ih =>
@@ -463,7 +465,7 @@ lemma time_eq_time_sortModelNat_modelLE
     (P : Prog (SortOps α) β) (M : Model (SortOps α) ℕ)
     (hCost : ∀ x y, M.cost (SortOps.cmpLE x y) = 1) :
     P.time M = P.time (sortModelNat (modelLE M)) := by
-  induction P with
+  induction P using Prog.inductionOn with
   | pure a =>
       simp
   | liftBind op cont ih =>

@@ -68,6 +68,7 @@ inductive QuantumCircuit : ℕ → Type → Type where
       (c₂ : QuantumCircuit k (CPTPMap (Fin k → Fin 2) (Fin k → Fin 2))) :
       QuantumCircuit (m + k)
         (CPTPMap (Fin (m + k) → Fin 2) (Fin (m + k) → Fin 2))
+deriving Query
 
 namespace QuantumCircuit
 

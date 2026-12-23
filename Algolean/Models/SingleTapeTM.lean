@@ -54,6 +54,7 @@ inductive TMQuery : (tm : SingleTapeTM Symbol) → Type → Type where
   | update {tm} (inpCfg : tm.Cfg) (st : tm.State): TMQuery tm tm.Cfg
   /-- Move the TM one step in the specified direction or stay in place -/
   | move {tm} (inpCfg : tm.Cfg) (dir : Dir) : TMQuery tm tm.Cfg
+deriving Query
 
 /--
 The Turing machine cost structure.

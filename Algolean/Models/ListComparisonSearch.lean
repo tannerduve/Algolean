@@ -38,6 +38,7 @@ and returns `false` otherwise.
 -/
 inductive ListSearch (α : Type*) : Type → Type _ where
   | compare (a : List α) (val : α) : ListSearch α Bool
+deriving Query
 
 
 /-- A model of the `ListSearch` query type that assigns the cost as the number of queries. -/

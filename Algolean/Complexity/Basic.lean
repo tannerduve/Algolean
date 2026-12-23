@@ -39,13 +39,15 @@ namespace Algorithms
 
 open Cslib
 
-variable {Q : Type u → Type u} {Cost : Type*}
+variable {Q : Type u → Type v} {Cost : Type*}
 
 /-- A problem in the query model. The specification depends on the model
 because the "correct answer" is determined by the oracle. -/
-structure QueryProblem (Q : Type u → Type u) (Cost : Type*) (α : Type u) where
+structure QueryProblem (Q : Type u → Type v) (Cost : Type*) (α : Type u) where
   /-- The correctness specification, parameterized by the model. -/
   spec : Model Q Cost → α → Prop
+
+variable [Query Q]
 
 /-- `P` solves `prob` for all models: the result satisfies the spec
 regardless of oracle. -/
@@ -126,6 +128,7 @@ def QueryProblem.comap
     QueryProblem Q₂ Cost₂ α where
   spec M₂ a := prob.spec (f M₂) a
 
+omit [Query Q] in
 @[simp]
 theorem QueryProblem.comap_id (prob : QueryProblem Q Cost α) :
     prob.comap id = prob :=
@@ -140,7 +143,8 @@ theorem QueryProblem.comap_comp (prob : QueryProblem Q₁ Cost₁ α)
 /-- If `P` solves `prob` for all models, and the reduction correctly
 implements each query, then the reduced program solves the transported
 problem. -/
-theorem Solves.reduceProg
+theorem Solves.reduceProg {Q₁ : Type u → Type v} {Q₂ : Type u → Type w}
+    [Query Q₁] [Query Q₂]
     {P : Prog Q₁ α} {prob : QueryProblem Q₁ Cost₁ α}
     (hSolves : Solves P prob)
     (red : Reduction Q₁ Q₂)

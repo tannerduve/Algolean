@@ -51,6 +51,7 @@ inductive SortOpsInsertHead (α : Type) : Type → Type  where
   | cmpLE (x : α) (y : α) : SortOpsInsertHead α Bool
   /-- `insertHead l x` is intended to return `x :: l`. -/
   | insertHead (x : α) (l : List α) : SortOpsInsertHead α (List α)
+deriving Query
 
 open SortOpsInsertHead
 
@@ -133,6 +134,7 @@ inductive SortOps.{u} (α : Type u) : Type → Type _ where
   /-- `cmpLE x y` is intended to return `true` if `x ≤ y` and `false` otherwise.
   The specific order relation depends on the model provided for this type. -/
   | cmpLE (x : α) (y : α) : SortOps α Bool
+deriving Query
 
 /--
 A model of `SortOps` that uses `ℕ` as the type for the cost of operations. In this model,

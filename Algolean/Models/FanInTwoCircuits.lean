@@ -37,7 +37,7 @@ inductive FanInTwoCircuit (α : Type u) : Type u → Type u where
   | mul (c₁ c₂ : FanInTwoCircuit α α) : FanInTwoCircuit α α
   /-- Construct a `neg` node, the negation/not gate -/
   | neg (c : FanInTwoCircuit α α) : FanInTwoCircuit α α
-deriving DecidableEq
+deriving DecidableEq, Query
 
 /--
 `FanInTwoCircuitCosts` is the cost structure for circuits that stores the `size` and `depth`

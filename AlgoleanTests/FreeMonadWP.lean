@@ -237,7 +237,7 @@ example {Q : PostCond Bool .pure} :
 
 /-! ### Query-model programs
 
-The repository's query model defines `Prog Q α := FreeM Q α`, and `Algolean.QueryModel` wires every
+With `Prog Q α := PFunctor.FreeM (Query.poly Q) α`, `Algolean.QueryModel` wires every
 query model into this WP framework: `Model.handler` reads a logical handler off a model's
 `evalQuery` at the pure post-shape, a `HasModel` instance registers a query type's default model,
 and the generic `Spec.query` discharges single queries under `mvcgen`. So Hoare triples about the

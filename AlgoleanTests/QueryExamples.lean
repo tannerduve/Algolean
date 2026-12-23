@@ -39,6 +39,7 @@ inductive ListOpsWithFind (α : Type u) : Type u → Type _ where
   | get (l : List α) (i : Fin l.length) : ListOpsWithFind α α
   | find (l : List α) (elem : α) : ListOpsWithFind α (ULift ℕ)
   | write (l : List α) (i : Fin l.length) (x : α) : ListOpsWithFind α (List α)
+deriving Query
 
 /-- The typical means of evaluating a `ListOps`. -/
 @[simp]
@@ -80,6 +81,7 @@ inductive ArrayOpsWithFind (α : Type u) : Type u → Type _ where
   | get (l : Array α) (i : Fin l.size) : ArrayOpsWithFind α α
   | find (l : Array α) (x : α) : ArrayOpsWithFind α (ULift ℕ)
   | write (l : Array α) (i : Fin l.size) (x : α) : ArrayOpsWithFind α (Array α)
+deriving Query
 
 /-- The typical means of evaluating a `ListOps`. -/
 @[simp]

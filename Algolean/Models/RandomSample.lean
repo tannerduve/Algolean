@@ -31,6 +31,7 @@ the corresponding `PMF α` rather than by a single sampled value.
 -/
 inductive RandomSample (α : Type u) : Type u → Type u where
   | sample : RandomSample α (PMF α)
+deriving Query
 
 /--
 `RandomizeQuery Q α` extends a query type `Q` with access to a hidden sampling

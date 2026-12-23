@@ -34,6 +34,7 @@ inductive Arith (α : Type u) : Type u → Type _ where
   | neg (x : α) : Arith α α
   | zero : Arith α α
   | one : Arith α α
+deriving Query
 
 def Arith.natCost [Ring α] : Model (Arith α) ℕ where
   evalQuery
@@ -61,6 +62,7 @@ inductive VecSortOps.{u} (α : Type u) : Type u → Type _ where
   | write (a : Vector α n) (i : Fin n) (x : α) : VecSortOps α (Vector α n)
   | read (a : Vector α n) (i : Fin n) : VecSortOps α α
   | push (a : Vector α n) (elem : α) : VecSortOps α (Vector α (n + 1))
+deriving Query
 
 /-- The typical means of evaluating a `VecSortOps`. -/
 @[simp]
@@ -99,6 +101,7 @@ def simpleExample (v : Vector ℤ n) (i k : Fin n) :
 
 inductive VecSearch (α : Type u) : Type → Type _ where
   | compare (a : Vector α n) (i : ℕ) (val : α) : VecSearch α Bool
+deriving Query
 
 @[simps]
 def VecSearch.nat [DecidableEq α] : Model (VecSearch α) ℕ where
@@ -122,6 +125,13 @@ def linearSearchAux (v : Vector α n)
 open VecSearch in
 def linearSearch (v : Vector α n) (x : α) : Prog (VecSearch α) Bool:=
   linearSearchAux v x 0
+
+-- The response index does not force a universe increase.
+example : Type := Prog (Arith Nat) Nat
+
+-- An arbitrary polynomial can be used directly through its indexed operations.
+example (P : PFunctor.{u, v}) (a : P.A) : Prog (Op P) (P.B a) := Op.call a
+example (P : PFunctor.{u, v}) (α : Type v) : Prog (Op P) α = PFunctor.FreeM P α := rfl
 
 end ProgExamples
 

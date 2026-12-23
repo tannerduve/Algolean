@@ -37,6 +37,7 @@ and returns `false` otherwise.
 -/
 inductive Comparison (α : Type*) : Type → Type _ where
   | compare (x y : α) : Comparison α Bool
+deriving Query
 
 
 /-- A model of the `Comparison` query type that assigns the cost as the number of queries. -/

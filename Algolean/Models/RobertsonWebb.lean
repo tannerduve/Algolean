@@ -70,6 +70,7 @@ inductive RobertsonWebbQuery (α : Type) : Type → Type where
   /-- given a starting point `x` and value `val`
       returns a `y` such that `eval i x y = val` or `y = 1` -/
   | mark (i : α) (x : UnitI) (val : ℝ) : RobertsonWebbQuery α UnitI
+deriving Query
 
 /-- The cost structure of the Robertson Webb query model -/
 @[ext, grind]

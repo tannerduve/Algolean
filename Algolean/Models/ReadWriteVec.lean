@@ -40,6 +40,7 @@ write to an index. The vector size is fixed.
 inductive Vec (α : Type) : Type → Type _ where
   | read (a : Vector α n) (i : Fin n) : Vec α α
   | write (a : Vector α n) (i : Fin n) (x : α) : Vec α (Vector α n)
+deriving Query
 
 /-- A model of the `Vec` query type that assigns the cost as the number of queries. -/
 @[simps]

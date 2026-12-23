@@ -6,6 +6,7 @@ Authors: Tanner Duve
 
 module
 
+public import Algolean.Query.Prog
 public import Cslib.Foundations.Control.Monad.Free
 public import Std.Do.PredTrans
 public import Std.Do.WP.Basic
@@ -124,3 +125,122 @@ instance instWPMonadFreeM [HasHandler F ps] : WPMonad (FreeM F) ps where
 end FreeM
 
 end Cslib
+
+/-! ## Transport to polynomial free monads
+
+`Op P` indexes each shape by its response type. Translating a tree to this indexed
+presentation lets us reuse the logical handlers and adequacy theorem above.
+-/
+
+namespace PFunctor.FreeM
+
+open Algolean.Algorithms Cslib Std.Do
+
+universe u v w
+
+variable {P : PFunctor.{v, u}} {α β : Type u} {ps : PostShape.{u}}
+
+/-- Extend a shape handler to indexed operations. -/
+def onOp {m : Type u → Type w} (h : (a : P.A) → m (P.B a)) :
+    {ι : Type u} → Op P ι → m ι
+  | _, .call a => h a
+
+/-- Relabel each shape by the corresponding indexed operation. -/
+def equivFreeM (P : PFunctor.{v, u}) (α : Type u) : P.FreeM α ≃ Cslib.FreeM (Op P) α where
+  toFun := PFunctor.FreeM.liftM (m := Cslib.FreeM (Op P)) (fun a => Cslib.FreeM.lift (.call a))
+  invFun := Cslib.FreeM.liftM (m := P.FreeM) (onOp (P := P) (m := P.FreeM) lift)
+  left_inv := by
+    intro x
+    induction x using PFunctor.FreeM.induction with
+    | pure => rfl
+    | lift_bind a k ih => simp [onOp, ih]
+  right_inv := by
+    intro x
+    induction x using Cslib.FreeM.induction with
+    | pure => rfl
+    | lift_bind op k ih => cases op; simp [onOp, ih]
+
+@[simp] theorem equivFreeM_pure (x : α) :
+    equivFreeM P α (pure x) = pure x := rfl
+
+@[simp] theorem equivFreeM_lift (a : P.A) :
+    equivFreeM P (P.B a) (lift a) = Cslib.FreeM.lift (Op.call a) :=
+  liftM_lift (m := Cslib.FreeM (Op P)) (fun b => Cslib.FreeM.lift (.call b)) a
+
+@[simp] theorem equivFreeM_bind (x : P.FreeM α) (f : α → P.FreeM β) :
+    equivFreeM P β (x >>= f) = equivFreeM P α x >>= fun a => equivFreeM P β (f a) :=
+  liftM_bind _ x f
+
+/-- Interpreting a program commutes with the change of presentation. -/
+theorem liftM_equivFreeM {m : Type u → Type w} [Monad m] [LawfulMonad m]
+    (h : (a : P.A) → m (P.B a)) (x : P.FreeM α) :
+    (equivFreeM P α x).liftM (onOp (P := P) (m := m) h) = x.liftM h := by
+  induction x using PFunctor.FreeM.induction with
+  | pure => rfl
+  | lift_bind a k ih => simp [equivFreeM, onOp] at ih ⊢; simp [ih]
+
+/-- Pull back the indexed weakest precondition along the monad equivalence. -/
+def wpH (h : (a : P.A) → PredTrans ps (P.B a)) (x : P.FreeM α) : PredTrans ps α :=
+  Cslib.FreeM.wpH (onOp (P := P) (m := PredTrans ps) h) (equivFreeM P α x)
+
+/-- The transported WP agrees with interpreting the polynomial tree directly. -/
+theorem wpH_eq_liftM (h : (a : P.A) → PredTrans ps (P.B a)) (x : P.FreeM α) :
+    wpH (P := P) h x = x.liftM (m := PredTrans ps) h :=
+  liftM_equivFreeM (m := PredTrans ps) h x
+
+/-- Adequacy follows from the corresponding theorem for indexed operations. -/
+theorem wpH_ofInterp_eq_wp_liftM {m : Type u → Type w} [Monad m] [WPMonad m ps]
+    (h : (a : P.A) → m (P.B a)) (x : P.FreeM α) :
+    wpH (P := P) (fun a => wp (h a)) x = wp (x.liftM h) := by
+  rw [← liftM_equivFreeM h x, ← Cslib.FreeM.wpH_ofInterp_eq_wp_liftM]
+  unfold wpH
+  congr 1
+  funext ι op
+  cases op
+  rfl
+
+/-- The default logical interpretation of each polynomial shape. -/
+class HasHandler (P : PFunctor.{v, u}) (ps : outParam (PostShape.{u})) where
+  /-- Predicate transformer of a single operation. -/
+  handler (a : P.A) : PredTrans ps (P.B a)
+
+instance [HasHandler P ps] : WP P.FreeM ps where
+  wp := wpH (P := P) (HasHandler.handler (P := P))
+
+instance [HasHandler P ps] : WPMonad P.FreeM ps where
+  wp_pure _ := rfl
+  wp_bind x f := by
+    change wpH _ (x >>= f) = _
+    rw [wpH, equivFreeM_bind, Cslib.FreeM.wpH_bind]
+    rfl
+
+end PFunctor.FreeM
+
+namespace Algolean.Algorithms.Prog
+
+open Cslib.FreeM Std.Do
+
+universe u v w
+
+variable {Q : Type u → Type v} [i : Query Q] {ps : PostShape.{u}} {α : Type u}
+
+/-- Specialize the transported WP to an indexed query handler. -/
+abbrev wpH (H : LHandler Q ps) (x : Prog Q α) : PredTrans ps α :=
+  PFunctor.FreeM.wpH (P := Query.poly Q) (fun a => H (i.equiv a).2) x
+
+instance [HasHandler Q ps] : PFunctor.FreeM.HasHandler (Query.poly Q) ps where
+  handler a := HasHandler.handler (i.equiv a).2
+
+theorem wpH_eq_interpret (H : LHandler Q ps) (x : Prog Q α) :
+    wpH H x = x.liftM (m := PredTrans ps) H :=
+  PFunctor.FreeM.wpH_eq_liftM (P := Query.poly Q)
+    (fun a => H (i.equiv a).2) x
+
+/-- Computing weakest preconditions commutes with interpreting the program. -/
+theorem wpH_ofInterp_eq_wp_interpret {m : Type u → Type w} [Monad m] [WPMonad m ps]
+    (h : ∀ ι : Type u, Q ι → m ι) (P : Prog Q α) :
+    wpH (LHandler.ofInterp h) P = wp (P.liftM (m := m) (h _)) :=
+  PFunctor.FreeM.wpH_ofInterp_eq_wp_liftM (P := Query.poly Q) (m := m)
+    (fun a => h _ (i.equiv a).2) P
+
+end Algolean.Algorithms.Prog

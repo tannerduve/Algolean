@@ -78,6 +78,7 @@ inductive QuantumQuery (n : ℕ) : Type → Type where
   | phase (q : Fin n) (θ : ℚ) : QuantumQuery n (𝐔[Fin n → Fin 2])
   /-- Oracle query: applies the phase oracle `|x⟩ ↦ (-1)^{f(x)}|x⟩`. -/
   | oracle : QuantumQuery n (𝐔[Fin n → Fin 2])
+deriving Query
 
 /-! ### Phase oracle -/
 
@@ -166,7 +167,7 @@ noncomputable def applyGate {n : ℕ}
     (q : QuantumQuery n (𝐔[Fin n → Fin 2]))
     (ρ : MState (Fin n → Fin 2)) :
     Prog (QuantumQuery n) (MState (Fin n → Fin 2)) :=
-  FreeM.liftBind q fun U => pure (U ◃ ρ)
+  Prog.lift q >>= fun U => pure (U ◃ ρ)
 
 @[simp]
 theorem applyGate_eval {n : ℕ}

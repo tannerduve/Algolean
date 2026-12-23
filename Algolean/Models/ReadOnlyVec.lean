@@ -35,6 +35,7 @@ A query type which provides read only access to a vector. It lets you read the e
 -/
 inductive ReadOnlyVec (α : Type) : Type → Type _ where
   | read (a : Vector α n) (i : Fin n) : ReadOnlyVec α α
+deriving Query
 
 
 /-- A model of the `VecSearch` query type that assigns the cost as the number of queries. -/

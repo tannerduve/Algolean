@@ -29,5 +29,8 @@ public import Algolean.Models.ReadOnlyVec
 public import Algolean.Models.ReadWriteVec
 public import Algolean.Models.RobertsonWebb
 public import Algolean.Models.SingleTapeTM
+public import Algolean.Query.Basic
+public import Algolean.Query.Derive
+public import Algolean.Query.Prog
 public import Algolean.QueryComposition
 public import Algolean.QueryModel
