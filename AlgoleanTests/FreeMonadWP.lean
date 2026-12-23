@@ -20,7 +20,8 @@ derived from a `Model Q Cost` (illustrated on `ReadOnlyVec`).
 
 @[expose] public section
 
-set_option mvcgen.warning false
+-- `vcgen` requires Std.WP triples, while this API uses Std.Do.
+set_option linter.deprecated.syntax false
 
 namespace AlgoleanTests.FreeMonadWP
 

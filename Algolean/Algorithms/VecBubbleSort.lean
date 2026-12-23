@@ -39,13 +39,15 @@ reasoning modular:
 
 @[expose] public section
 
+-- `vcgen` requires Std.WP triples, while this API uses Std.Do.
+set_option linter.deprecated.syntax false
+
 namespace Algolean
 
 namespace Algorithms
 
 open Cslib Prog Std.Do
 
-set_option mvcgen.warning false
 
 /--
 One bubbling sweep in the `Vec` query model: for each adjacent pair `v[j], v[j+1]` with
@@ -102,8 +104,10 @@ private theorem fin_cur_eq {pref suff : List (Fin n)} {cur : Fin n}
 /-- Swapping two entries permutes the underlying list. -/
 private lemma set_set_toList_perm (w : Vector α n) (i j : Nat) (hi : i < n) (hj : j < n) :
     ((w.set i (w[j]'hj) hi).set j (w[i]'hi) hj).toList.Perm w.toList := by
-  simpa [Vector.toList_set, Vector.getElem_toList] using
-    List.set_set_perm (as := w.toList) (by simpa using hi) (by simpa using hj)
+  have h := List.set_set_perm (as := w.toList) (i := i) (j := j)
+    (by simpa using hi) (by simpa using hj)
+  rw [Vector.getElem_toList, Vector.getElem_toList] at h
+  simpa only [Vector.toList_set] using h
 
 /-- After swapping out-of-order `w[m], w[m+1]`, the prefix maximum moves to `m+1`. -/
 private lemma maxAt_swap (le : α → α → Bool) (htot : ∀ a b : α, le a b = true ∨ le b a = true)
@@ -167,7 +171,6 @@ private lemma sub_succ (k : Nat) : n - (k + 1) = n - 1 - k := by lia
 The two single-loop proofs that carry the work: each calls `mvcgen` with one hand-supplied loop
 invariant, then discharges the (concrete, `grind`-friendly) verification conditions. -/
 
-set_option mvcgen.warning false in
 /-- One pass deposits the maximum of `[0, bound]` at `bound`, preserves the sorted suffix above,
 and permutes the vector. -/
 theorem bubblePass_spec (le : α → α → Bool) [Std.Total (fun a b : α => le a b = true)]
@@ -206,7 +209,6 @@ theorem bubblePass_spec (le : α → α → Bool) [Std.Total (fun a b : α => le
       at hmax hns hcb ⊢
     exact ⟨maxAt_noswap le Std.Total.total IsTrans.trans _ _ (by lia) hmax hns, hsort, hperm⟩
 
-set_option mvcgen.warning false in
 /-- `bubbleSort` is correct: it sorts and permutes its input (for a total, transitive `le`). -/
 theorem bubbleSort_spec (le : α → α → Bool) [Std.Total (fun a b : α => le a b = true)]
     [IsTrans α (fun a b => le a b = true)] (v : Vector α n) :

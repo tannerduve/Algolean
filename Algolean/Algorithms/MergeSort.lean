@@ -125,7 +125,7 @@ private lemma mergeSort_eval (xs : List α) (le : α → α → Bool) :
   | case1 xs h =>
     simp [h, mergeSortNaive, Prog.eval]
   | case2 xs h n left right ihl ihr =>
-    rw [mergeSortNaive, if_neg h]
+    rw [mergeSortNaive, ite_eq_right h]
     simp [ihl, ihr, merge_eval]
     rfl
 
@@ -218,7 +218,7 @@ theorem mergeSort_complexity (xs : List α) (le : α → α → Bool) :
   fun_induction mergeSort with
   | case1 => simp [T]
   | case2 x =>
-  simp only [FreeM.bind_eq_bind, Prog.time_bind]
+  simp only [Prog.time_bind]
   grind [some_algebra (x.length - 2), mergeSort_eval, merge_timeComplexity, mergeSortNaive_length]
 
 end TimeComplexity

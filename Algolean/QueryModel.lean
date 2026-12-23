@@ -71,75 +71,75 @@ which can determine the input and output types of a query.
 -/
 abbrev Prog Q α := Cslib.FreeM Q α
 
+section
 
-/--
-The evaluation function of a program `P : Prog Q α` given a model `M : Model Q α` of `Q`
--/
-def Prog.eval
-    (P : Prog Q α) (M : Model Q Cost) : α :=
-  Id.run <| P.liftM fun x => pure (M.evalQuery x)
+variable {Q : Type u → Type v} {ι α β : Type u} {Cost : Type w}
+
+/-- Evaluate a program under a model by interpreting queries in `Id`. -/
+def Prog.eval (P : Prog Q α) (M : Model Q Cost) : α :=
+  Id.run <| P.liftM (fun q => pure (M.evalQuery q))
 
 @[simp, grind =]
 theorem Prog.eval_pure (a : α) (M : Model Q Cost) :
-    Prog.eval (FreeM.pure a) M = a :=
+    Prog.eval (pure a) M = a := rfl
+
+@[simp, grind =]
+theorem Prog.eval_bind (x : Prog Q α) (f : α → Prog Q β) (M : Model Q Cost) :
+    Prog.eval (x >>= f) M = Prog.eval (f (x.eval M)) M := by
+  simp [eval]
+
+@[simp, grind =]
+theorem Prog.eval_lift (x : Q α) (M : Model Q Cost) :
+    Prog.eval (FreeM.lift x) M = M.evalQuery x := by
+  simp [eval]
+
+@[grind =]
+theorem Prog.eval_liftBind (x : Q α) (f : α → Prog Q β) (M : Model Q Cost) :
+    Prog.eval (FreeM.liftBind x f) M = Prog.eval (f (M.evalQuery x)) M := by
   rfl
 
-@[simp, grind =]
-theorem Prog.eval_bind
-    (x : Prog Q α) (f : α → Prog Q β) (M : Model Q Cost) :
-    Prog.eval (FreeM.bind x f) M = Prog.eval (f (x.eval M)) M := by
-  simp [Prog.eval]
-
-@[simp, grind =]
-theorem Prog.eval_liftBind
-    (x : Q α) (f : α → Prog Q β) (M : Model Q Cost) :
-    Prog.eval (FreeM.liftBind x f) M = Prog.eval (f <| M.evalQuery x) M := by
-  simp [Prog.eval]
-
-/--
-The cost function of a program `P : Prog Q α` given a model `M : Model Q α` of `Q`.
-The most common use case of this function is to compute time-complexity, hence the name.
-
-In practice this is only well-behaved in the presence of `AddCommMonoid Cost`.
--/
-def Prog.time [AddZero Cost]
-    (P : Prog Q α) (M : Model Q Cost) : Cost :=
+/-- Accumulate the cost of a program by interpreting queries in `AddWriter Cost`. -/
+def Prog.time [AddZero Cost] (P : Prog Q α) (M : Model Q Cost) : Cost :=
   (P.liftM M.timeQuery).tell
 
 @[simp, grind =]
 lemma Prog.time_pure [AddZero Cost] (a : α) (M : Model Q Cost) :
-    Prog.time (FreeM.pure a) M = 0 := by
-  simp [time]
+    Prog.time (pure a) M = 0 := rfl
 
 @[simp, grind =]
 theorem Prog.time_liftBind [AddZero Cost]
     (x : Q α) (f : α → Prog Q β) (M : Model Q Cost) :
-    Prog.time (FreeM.liftBind x f) M = M.cost x + Prog.time (f <| M.evalQuery x) M := by
-  simp [Prog.time]
+    Prog.time (FreeM.lift x >>= f) M = M.cost x + Prog.time (f (M.evalQuery x)) M := by
+  simp [time]
 
 @[simp, grind =]
-lemma Prog.time_bind [AddCommMonoid Cost] (M : Model Q Cost)
-    (op : Prog Q ι) (cont : ι → Prog Q α) :
-    Prog.time (op.bind cont) M =
-      Prog.time op M + Prog.time (cont (Prog.eval op M)) M := by
-  simp only [eval, time]
-  induction op with
-  | pure a =>
-    simp
-  | liftBind op cont' ih =>
-    specialize ih (M.evalQuery op)
-    simp_all [add_assoc]
+lemma Prog.time_lift [AddZero Cost] (x : Q α) (M : Model Q Cost) :
+    Prog.time (FreeM.lift x) M = M.cost x + 0 := by
+  simpa using time_liftBind x (pure : α → Prog Q α) M
 
-/-- The `.ret` of the `AddWriter` interpretation agrees with `eval`.
-Private helper for `reduceProg_time`. -/
-private lemma Prog.eval_eq_liftM_timeQuery_ret [AddZero Cost]
-    (P : Prog Q α) (M : Model Q Cost) :
+/-- Tracking costs does not affect the return value. -/
+private lemma Prog.eval_eq_timeQuery_ret [AddZero Cost] (P : Prog Q α) (M : Model Q Cost) :
     P.eval M = (P.liftM M.timeQuery).ret := by
   induction P with
   | pure a => rfl
-  | liftBind op cont ih =>
-    simp only [eval, FreeM.liftM_liftBind]
-    exact ih (M.evalQuery op)
+  | liftBind op k ih => simp [ih]
+
+@[simp, grind =]
+lemma Prog.time_bind [AddMonoid Cost] (M : Model Q Cost)
+    (op : Prog Q ι) (cont : ι → Prog Q α) :
+    Prog.time (op >>= cont) M =
+      Prog.time op M + Prog.time (cont (Prog.eval op M)) M := by
+  simp [time, eval_eq_timeQuery_ret]
+
+@[simp]
+lemma Prog.eval_map (f : α → β) (x : Prog Q α) (M : Model Q Cost) :
+    Prog.eval (f <$> x) M = f (x.eval M) := by
+  rw [← bind_pure_comp, eval_bind, eval_pure]
+
+@[simp]
+lemma Prog.time_map [AddMonoid Cost] (f : α → β) (x : Prog Q α) (M : Model Q Cost) :
+    Prog.time (f <$> x) M = x.time M := by
+  rw [← bind_pure_comp, time_bind, time_pure, add_zero]
 
 section Reduction
 
@@ -147,7 +147,7 @@ section Reduction
 structure Reduction (Q₁ Q₂ : Type u → Type u) where
   /-- `reduce (q : Q₁ α)` is a program `P : Prog Q₂ α` that is intended to
   implement `q` in the query type `Q₂` -/
-  reduce : Q₁ α → Prog Q₂ α
+  reduce {α : Type u} : Q₁ α → Prog Q₂ α
 
 /--
 `Prog.reduceProg` takes a reduction structure from a query `Q₁` to `Q₂` and extends its
@@ -162,33 +162,24 @@ theorem Prog.reduceProg_eval
     (M₁ : Model Q₁ Cost₁) (M₂ : Model Q₂ Cost₂)
     (hCorrect : ∀ {ι} (q : Q₁ ι), (red.reduce q).eval M₂ = M₁.evalQuery q) :
     (P.reduceProg red).eval M₂ = P.eval M₁ := by
-  simp only [reduceProg, Prog.eval]
   induction P with
   | pure a => rfl
-  | liftBind op cont ih =>
-    simp_all only [FreeM.liftM_liftBind, FreeM.liftM_bind, FreeM.bind_eq_bind,
-      Prog.eval, Id.run_bind, pure_bind]
+  | liftBind op k ih => simp [reduceProg, hCorrect, ih]
 
-/-- The cost of a reduced program decomposes as the sum of per-query reduction costs. -/
-theorem Prog.reduceProg_time [AddCommMonoid Cost]
+/-- The cost of a reduced program is the sum of per-query reduction costs. -/
+theorem Prog.reduceProg_time [AddMonoid Cost]
     (P : Prog Q₁ α) (red : Reduction Q₁ Q₂)
     (M₁ : Model Q₁ Cost₁) (M₂ : Model Q₂ Cost)
     (hCorrect : ∀ {ι} (q : Q₁ ι), (red.reduce q).eval M₂ = M₁.evalQuery q) :
     (P.reduceProg red).time M₂ =
-      (P.liftM (fun q => AddWriter.mk (M₁.evalQuery q)
-        ((red.reduce q).time M₂))).tell := by
-  simp only [reduceProg, Prog.time]
+      (P.liftM (fun q => AddWriter.mk (M₁.evalQuery q) ((red.reduce q).time M₂))).tell := by
   induction P with
   | pure a => rfl
-  | liftBind op cont ih =>
-    simp only [FreeM.liftM_liftBind, FreeM.liftM_bind, FreeM.bind_eq_bind]
-    change (FreeM.liftM M₂.timeQuery (red.reduce op)).tell +
-      (FreeM.liftM M₂.timeQuery (FreeM.liftM red.reduce
-        (cont (FreeM.liftM M₂.timeQuery (red.reduce op)).ret))).tell = _
-    rw [← Prog.eval_eq_liftM_timeQuery_ret (red.reduce op) M₂, hCorrect op]
-    simp_all only [eval_eq_liftM_timeQuery_ret, AddWriter.tell_bind]
+  | liftBind op k ih => simp [reduceProg, hCorrect, ih]
 
 end Reduction
+
+end
 
 section FreeMExtras
 /-!
@@ -198,11 +189,6 @@ This section contain extras needed for this repo to work until FreeM is fixed up
 -/
 instance instCoeOutFreeM {Q α} : CoeOut (Q α) (FreeM Q α) where
   coe := FreeM.lift
-
-@[simp, grind =]
-theorem FreeM.bind_eq_bind {α β : Type w}
-    : Bind.bind = (FreeM.bind : FreeM F α → _ → FreeM F β) :=
-  rfl
 
 end FreeMExtras
 

@@ -182,7 +182,7 @@ theorem applyGate_time [AddZeroClass Cost] {n : ℕ}
     (ρ : MState (Fin n → Fin 2))
     (M : Model (QuantumQuery n) Cost) :
     (applyGate q ρ).time M = M.cost q := by
-  simp [applyGate]
+  simp [applyGate, -bind_pure_comp]
 
 /-! ### Measurement -/
 

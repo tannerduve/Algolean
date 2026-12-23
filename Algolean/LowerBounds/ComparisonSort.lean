@@ -11,8 +11,8 @@ public import Mathlib.Algebra.Order.Group.Nat
 public import Mathlib.Algebra.Ring.Nat
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Fintype.Perm
-public import Mathlib.Data.Nat.Lattice
 public import Mathlib.Data.Nat.Log
+public import Mathlib.Order.Lattice.Nat
 import all Init.Data.List.Sort.Basic
 
 /-!
@@ -123,12 +123,12 @@ def traceSort : Prog (SortOps α) β → (α → α → Bool) → List Bool
           b :: traceSort (cont b) le
 
 @[simp] lemma traceSort_pure (x : β) (le : α → α → Bool) :
-    traceSort (.pure x : Prog (SortOps α) β) le = [] := rfl
+    traceSort (pure x : Prog (SortOps α) β) le = [] := rfl
 
 @[simp] lemma traceSort_liftBind (x y : α) (cont : Bool → Prog (SortOps α) β) (le : α → α → Bool) :
-    traceSort (.liftBind (SortOps.cmpLE x y) cont) le =
+    traceSort (Cslib.FreeM.lift (SortOps.cmpLE x y) >>= cont) le =
       (le x y) :: traceSort (cont (le x y)) le := by
-  simp [traceSort]
+  rfl
 
 lemma traceSort_length_eq_time (P : Prog (SortOps α) β) (le : α → α → Bool) :
     (traceSort P le).length = P.time (sortModelNat le) := by
@@ -195,7 +195,7 @@ lemma traceSort_prefix_eq
 
 /-- Pad a transcript with `false` bits up to a fixed length `t`. -/
 def padTrace (t : ℕ) (tr : List Bool) : Fin t → Bool :=
-  fun i => (tr[i.1]?).getD false
+  fun i => (tr[i.val]?).getD false
 
 lemma isPrefix_of_padTrace_eq
     {t : ℕ} {s₁ s₂ : List Bool}

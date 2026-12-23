@@ -106,7 +106,7 @@ private lemma CircAnd_time_circuitSize (n : ℕ) (y : Fin n → FanInTwoCircuit 
     ((CircAnd n y).time fanInTwoCircModel).circuitSize =
     (CircAnd.do_CircAnd n y).circuitSize := by
   simp only [
-    CircAnd, FreeM.lift_def, Prog.time_liftBind, Prog.time_pure,
+    CircAnd, Prog.time_lift,
     HAdd.hAdd, Add.add,
   ]
   simp only [fanInTwoCircModel_cost_circuitSize, circuitSize, subcircuits.eq_1, insert_empty_eq,
@@ -126,8 +126,7 @@ private lemma CircAnd_do_size : ∀ n : ℕ, ∀ x : Fin n → FanInTwoCircuit B
       specialize ih (Fin.tail x)
       have hsum : Fin.sum (FinVec.map FanInTwoCircuit.circuitSize x)
           = (x 0).circuitSize + Fin.sum (FinVec.map FanInTwoCircuit.circuitSize (Fin.tail x)) := by
-        simpa [FinVec.map] using
-          (Fin.sum_univ_succ (f := fun i : Fin (m + 1) => FanInTwoCircuit.circuitSize (x i)))
+        exact Fin.sum_succ _
       have hmul : (CircAnd.do_CircAnd (m + 1) x).circuitSize
           ≤ 1 + (x 0).circuitSize + (CircAnd.do_CircAnd m (Fin.tail x)).circuitSize := by
         grind [CircAnd.do_CircAnd, FanInTwoCircuit.circuitSize, FanInTwoCircuit.subcircuits,
@@ -161,7 +160,7 @@ private lemma CircAndSimple_time_circuitSize (n : ℕ) (y : Fin n → Bool) :
     ((CircAndSimple n y).time fanInTwoCircModel).circuitSize =
     (CircAndSimple.do_CircAnd n y).circuitSize := by
   simp only [
-    CircAndSimple, FreeM.lift_def, Prog.time_liftBind, Prog.time_pure,
+    CircAndSimple, Prog.time_lift,
     HAdd.hAdd, Add.add,
   ]
   simp only [fanInTwoCircModel_cost_circuitSize, circuitSize, subcircuits.eq_1, insert_empty_eq,

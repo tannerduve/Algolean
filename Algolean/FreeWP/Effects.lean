@@ -21,8 +21,6 @@ Hoare triples for the primitive operations enable `mvcgen` reasoning.
 
 @[expose] public section
 
-set_option mvcgen.warning false
-
 namespace Cslib
 
 namespace FreeM
@@ -51,13 +49,13 @@ theorem StateF.wp_FreeState_eq_wp_toStateM {σ α : Type u} (comp : FreeState σ
 @[spec]
 theorem Spec.get_FreeState {σ : Type u} {Q : PostCond σ (.arg σ .pure)} :
     Triple (MonadStateOf.get : FreeState σ σ) (spred(fun s => Q.1 s s)) Q := by
-  mvcgen
+  exact Triple.iff.mpr SPred.entails.rfl
 
 /-- Hoare spec for `set` on `FreeState`. -/
 @[spec]
 theorem Spec.set_FreeState {σ : Type u} (s : σ) {Q : PostCond PUnit (.arg σ .pure)} :
     Triple (MonadStateOf.set s : FreeState σ PUnit) (spred(fun _ => Q.1 ⟨⟩ s)) Q := by
-  mvcgen
+  exact Triple.iff.mpr SPred.entails.rfl
 
 /-! ### Reader -/
 
@@ -79,7 +77,7 @@ theorem ReaderF.wp_FreeReader_eq_wp_toReaderM {σ α : Type u} (comp : FreeReade
 @[spec]
 theorem Spec.read_FreeReader {ρ : Type u} {Q : PostCond ρ (.arg ρ .pure)} :
     Triple (MonadReaderOf.read : FreeReader ρ ρ) (spred(fun r => Q.1 r r)) Q := by
-  mvcgen
+  exact Triple.iff.mpr SPred.entails.rfl
 
 end FreeM
 

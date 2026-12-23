@@ -394,7 +394,7 @@ private lemma kmpSearchLoop_exhausted [BEq α] [LawfulBEq α]
     acc (txt.length - j) txt.length hacc (by lia)
     (fun t ht1 ht2 => by grind)
 
-private abbrev KmpSearchLoopIH [BEq α] [LawfulBEq α]
+private abbrev KmpSearchLoopIH [BEq α]
     (fuel : Nat) (pat txt : List α) (lps : List Nat) :=
   ∀ i j acc,
     2 * (txt.length - i) + j ≤ fuel →
@@ -605,7 +605,7 @@ private lemma buildLPSLoop_time_le_bound [BEq α]
   | succ fuel ih =>
       by_cases hlt : pos < pat.length
       · have hlenPat : len < pat.length := lt_of_lt_of_le hlen hpos
-        rw [buildLPSLoop, if_pos hlt, getElem?_pos pat pos hlt, getElem?_pos pat len hlenPat]
+        rw [buildLPSLoop, ite_eq_left hlt, getElem?_pos pat pos hlt, getElem?_pos pat len hlenPat]
         simp
         by_cases hcmp : (pat[pos]'hlt == pat[len]'hlenPat) = true
         · have : ∀ i, i < pos + 1 → ((lps.set pos (len + 1))[i]?).getD 0 < i + 1 := by grind
@@ -658,7 +658,7 @@ theorem buildLPS_time_complexity_upper_bound [BEq α] (pat : List α) :
               (pos := 1) (len := 0) (pat := x :: y :: ys)
               (lps := List.replicate (x :: y :: ys).length 0)
               (by simp) (by simp) (by simp) (by simp)
-          simpa [buildLPS] using hbound
+          simpa [buildLPS, Nat.mul_succ] using hbound
 
 private lemma buildLPSLoop_final_fallback_time [DecidableEq α] {x y : α} (hxy : x ≠ y) :
     ∀ extra {r k}, k < r →
@@ -689,7 +689,7 @@ private lemma buildLPSLoop_replicate_append_singleton_time
   | succ m ih =>
       have hpatPos : (List.replicate (k + (m + 1) + 1) y ++ [x])[k + 1]? = some y := by grind
       have hpatLen : (List.replicate (k + (m + 1) + 1) y ++ [x])[k]? = some y := by grind
-      rw [buildLPSLoop, if_pos (by simp), hpatPos, hpatLen]
+      rw [buildLPSLoop, ite_eq_left (by simp), hpatPos, hpatLen]
       have hreplicate: (List.replicate (m + 2) 0).set 0 (k + 1) =
               (k + 1) :: List.replicate (m + 1) 0 := by simp [List.replicate]
       have hreplicate' : List.range (k + 1) ++ (k + 1) :: List.replicate (m + 1) 0 =
@@ -705,7 +705,8 @@ private lemma buildLPS_replicate_append_singleton_time [DecidableEq α] {x y : �
   | zero =>
       simp [buildLPS, buildLPSLoop]
   | succ n =>
-      simpa [buildLPS, List.range, two_mul, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using
+      simpa [buildLPS, List.range_succ, List.replicate, two_mul, Nat.add_assoc, Nat.add_left_comm,
+        Nat.add_comm] using
         buildLPSLoop_replicate_append_singleton_time (x := x) (y := y) hxy 1 0 n
 
 theorem buildLPS_time_complexity_lower_bound [DecidableEq α] [Nontrivial α] (n : ℕ) :
@@ -717,7 +718,7 @@ theorem buildLPS_time_complexity_lower_bound [DecidableEq α] [Nontrivial α] (n
       simp [buildLPS]
   | succ n =>
       refine ⟨List.replicate n y ++ [x], by simp, ?_⟩
-      simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using
+      simpa [Nat.mul_succ] using
         buildLPS_replicate_append_singleton_time (x := x) (y := y) hxy n
 
 theorem kmpPatternSearch_time_complexity_upper_bound [BEq α] (pat txt : List α) :
@@ -730,10 +731,10 @@ theorem kmpPatternSearch_time_complexity_upper_bound [BEq α] (pat txt : List α
       cases xs with
       | nil =>
           have := kmpSearchLoop_singleton_time (fuel := 2 * txt.length) (i := 0) x txt [] (by lia)
-          simp [kmpPatternSearch, buildLPS, buildLPSLoop, Cslib.FreeM.bind_eq_bind]
+          simp [kmpPatternSearch, buildLPS, buildLPSLoop]
           grind
       | cons y ys =>
-          simp only [kmpPatternSearch, Cslib.FreeM.bind_eq_bind, time_bind, List.length_cons]
+          simp only [kmpPatternSearch, time_bind, List.length_cons]
           have := by simpa using buildLPS_time_complexity_upper_bound (x :: y :: ys)
           have := by simpa using (kmpSearchLoop_time_le_fuel (2 * txt.length) 0 0 (x :: y :: ys)
                 txt ((buildLPS (x :: y :: ys)).eval Comparison.natCost) [])
@@ -766,11 +767,11 @@ private lemma buildLPSLoop_yx_replicate_time [DecidableEq α] {x y : α} (hxy : 
           (y :: x :: List.replicate repLen y) lps).time
           Comparison.natCost = 2 * (r + 2) - 1 := by
         rw [buildLPSLoop.eq_def]
-        simp [hi]
+        simp [hi, Nat.mul_succ, ← Nat.add_assoc]
         grind
       constructor <;>
         rw [buildLPSLoop.eq_def] <;>
-        simp [hi] <;>
+        simp [hi, Nat.mul_succ, ← Nat.add_assoc] <;>
         grind
 
 private lemma buildLPS_yx_replicate_time [DecidableEq α] {x y : α} (hxy : x ≠ y) :
@@ -779,8 +780,8 @@ private lemma buildLPS_yx_replicate_time [DecidableEq α] {x y : α} (hxy : x �
   intro _
   simp only [buildLPS, List.length_cons, List.length_replicate, add_tsub_cancel_right]
   rw [buildLPSLoop.eq_def]
-  simp [hxy, Nat.add_left_comm, Nat.add_comm, buildLPSLoop_yx_replicate_time]
-  grind
+  simp [hxy, Nat.mul_succ]
+  grind [buildLPSLoop_yx_replicate_time]
 
 private lemma kmpSearchLoop_yx_prefix_replicate_time [DecidableEq α] {x y : α} (hxy : x ≠ y) :
     ∀ r, ∀ i (patTail : List α) (txtLen : Nat) (lps acc : List Nat),
@@ -803,11 +804,11 @@ private lemma kmpSearchLoop_yx_prefix_replicate_time [DecidableEq α] {x y : α}
           (List.replicate txtLen y) lps acc).time
           Comparison.natCost = 2 * (r + 2) - 1 := by
         rw [kmpSearchLoop.eq_def]
-        simp [hit]
+        simp [hit, Nat.mul_succ]
         grind
       constructor <;>
         rw [kmpSearchLoop.eq_def] <;>
-        simp [hit] <;>
+        simp [hit, Nat.mul_succ] <;>
         grind
 
 theorem kmpPatternSearch_time_complexity_lower_bound [DecidableEq α] [Nontrivial α]
